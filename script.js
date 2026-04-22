@@ -1,7 +1,6 @@
-const menuData = config.menu;
+let menuData = [];
 let cart = [];
 const productMap = new Map();
-menuData.forEach(cat => cat.items.forEach(item => productMap.set(item.id, item)));
 
 function applyClientConfig() {
     document.documentElement.style.setProperty('--accent', config.tema.color_acento);
@@ -15,10 +14,14 @@ function applyClientConfig() {
     document.getElementById('footer-hours').innerHTML = `<i class="far fa-clock"></i> ${config.horarios}`;
 
     const nav = document.getElementById('nav-container');
-    const brandText = document.createElement('h2');
-    brandText.style.cssText = "color: var(--accent); margin:0; font-size: 1.5rem; font-weight: 800;";
-    brandText.innerText = config.negocio;
-    nav.prepend(brandText);
+    // Evitar duplicar el nombre si se recarga la config
+    if (!document.getElementById('brand-header')) {
+        const brandText = document.createElement('h2');
+        brandText.id = 'brand-header';
+        brandText.style.cssText = "color: var(--accent); margin:0; font-size: 1.5rem; font-weight: 800;";
+        brandText.innerText = config.negocio;
+        nav.prepend(brandText);
+    }
 
     const hero = document.querySelector('.hero');
     const bg = config.imagen_fondo || 'https://images.unsplash.com/photo-1550547660-d9450f859349?q=80&w=1200&auto=format&fit=crop';
@@ -28,16 +31,27 @@ function applyClientConfig() {
 function renderMenu() {
     let menuHTML = '';
     let navHTML = '';
+    
+    if (menuData.length === 0) {
+        document.getElementById('menu-container').innerHTML = '<p style="text-align:center; padding: 2rem;">No hay productos disponibles en este momento.</p>';
+        return;
+    }
+
     menuData.forEach((category, index) => {
         const sectionId = `cat-${index}`;
         navHTML += `<button class="cat-btn" onclick="scrollToSection('${sectionId}')">${category.categoria}</button>`;
-        let gridHTML = `<div id="${sectionId}" class="category-section"><h2 class="category-title">${category.categoria}</h2><div class="product-grid">`;
+        
+        let gridHTML = `
+            <div id="${sectionId}" class="category-section">
+                <h2 class="category-title">${category.categoria}</h2>
+                <div class="product-grid">`;
+        
         gridHTML += category.items.map(item => `
             <div class="card">
                 <img src="${item.imagen}" loading="lazy" alt="${item.nombre}">
                 <div class="card-info">
                     <div>
-                        <h3 style="color: var(--text-main);">${item.nombre}</h3>
+                        <h3>${item.nombre}</h3>
                         <p>${item.descripcion}</p>
                     </div>
                     <div class="card-bottom">
@@ -46,11 +60,17 @@ function renderMenu() {
                     </div>
                 </div>
             </div>`).join('');
+        
         menuHTML += gridHTML + `</div></div>`;
     });
+    
     document.getElementById('category-nav').innerHTML = navHTML;
     document.getElementById('menu-container').innerHTML = menuHTML;
 }
+
+// ==========================================
+// LÓGICA DEL CARRITO QUE HABÍA DESAPARECIDO
+// ==========================================
 
 function toggleCart() {
     document.getElementById('cart-sidebar').classList.toggle('open');
@@ -93,7 +113,7 @@ function updateUI() {
             <div class="cart-item">
                 <div class="item-info">
                     <h4>${item.nombre}</h4>
-                    <span>$${(item.precio * item.qty).toLocaleString()}</span>
+                    <span>$${(item.precio * item.qty).toLocaleString('es-AR')}</span>
                 </div>
                 <div class="item-controls">
                     <button class="qty-btn" onclick="updateQty(${item.id}, -1)">-</button>
@@ -102,7 +122,7 @@ function updateUI() {
                 </div>
             </div>`;
     }).join('');
-    totalEl.innerText = `$${total.toLocaleString()}`;
+    totalEl.innerText = `$${total.toLocaleString('es-AR')}`;
     countEl.innerText = cart.reduce((a, b) => a + b.qty, 0);
 }
 
@@ -122,6 +142,8 @@ async function sendOrder() {
     const delivery = document.getElementById('delivery-method').value;
     const payment = document.getElementById('payment-method').value;
     const address = document.getElementById('delivery-address').value.trim();
+    
+    const clientName = prompt("Para preparar tu pedido, ¿cuál es tu nombre?") || "Cliente Web";
 
     if (delivery === 'Envío a domicilio' && address === "") {
         alert("Por favor, ingresá tu dirección para el envío.");
@@ -132,40 +154,36 @@ async function sendOrder() {
     let total = 0;
     cart.forEach(i => total += i.precio * i.qty);
 
-    const pedidoWeb = {
-        cart: cart,
-        total: total,
-        delivery: delivery,
-        payment: payment,
-        address: address,
-        negocio: config.negocio
-    };
-
     const btn = document.querySelector('.checkout-btn');
     const originalText = btn.innerHTML;
-    btn.innerHTML = 'Enviando a la cocina... <i class="fas fa-spinner fa-spin"></i>';
+    btn.innerHTML = 'Enviando al local... <i class="fas fa-spinner fa-spin"></i>';
     btn.disabled = true;
 
     try {
-        const response = await fetch('/api/enviar-pedido', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(pedidoWeb)
-        });
+        // Usamos la conexión global de supabaseClient
+        const { error } = await supabaseClient
+            .from('pedidos')
+            .insert([
+                {
+                    cliente_nombre: clientName,
+                    cliente_direccion: delivery === 'Envío a domicilio' ? address : 'Retira por local',
+                    metodo_pago: payment,
+                    metodo_envio: delivery,
+                    carrito: cart,
+                    total: total
+                }
+            ]);
 
-        const result = await response.json();
+        if (error) throw error;
 
-        if (result.success) {
-            cart = [];
-            updateUI();
-            toggleCart();
-            alert("¡Excelente! Tu pedido ya está en la cocina preparándose.");
-        } else {
-            alert("Hubo un problema al enviar el pedido: " + result.error);
-        }
+        cart = [];
+        updateUI();
+        toggleCart();
+        alert("¡Excelente! Tu pedido ya está en el mostrador esperando confirmación.");
 
     } catch (error) {
-        alert("Error de conexión. Intenta nuevamente.");
+        console.error(error);
+        alert("Hubo un problema al enviar el pedido. Intenta nuevamente.");
     } finally {
         btn.innerHTML = originalText;
         btn.disabled = false;
@@ -182,8 +200,62 @@ function showToast(name) {
 
 function scrollToSection(id) {
     const el = document.getElementById(id);
-    window.scrollTo({ top: el.offsetTop - 80, behavior: 'smooth' });
+    if(el) {
+        window.scrollTo({ top: el.offsetTop - 80, behavior: 'smooth' });
+    }
 }
 
-applyClientConfig();
-renderMenu();
+function scrollToMenu() {
+    const el = document.getElementById('menu-anchor');
+    if(el) {
+        window.scrollTo({ top: el.offsetTop - 80, behavior: 'smooth' });
+    } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+}
+
+// ==========================================
+// INICIALIZACIÓN
+// ==========================================
+
+async function inicializarMenu() {
+    applyClientConfig(); 
+    
+    const container = document.getElementById('menu-container');
+    container.innerHTML = '<div style="text-align:center; padding: 3rem; color: var(--text-main);"><i class="fas fa-spinner fa-spin fa-2x"></i><p style="margin-top:10px;">Cargando menú desde la cocina...</p></div>';
+
+    try {
+        const res = await fetch('/api/obtener-menu');
+        if (!res.ok) throw new Error("Error al traer los datos");
+        
+        menuData = await res.json();
+        
+        // Limpiamos y re-mapeamos el productMap con los IDs de Fudo
+        productMap.clear();
+        menuData.forEach(cat => {
+            cat.items.forEach(item => {
+                productMap.set(item.id, item);
+            });
+        });
+        
+        renderMenu();
+    } catch (err) {
+        container.innerHTML = '<p style="text-align:center; padding: 3rem; color: #ef4444;">Hubo un problema al cargar el menú. Por favor, refrescá la página.</p>';
+        console.error("Error en inicializarMenu:", err);
+    }
+}
+
+// Ejecutar cuando el DOM esté listo
+document.addEventListener('DOMContentLoaded', () => {
+    inicializarMenu();
+    
+    // Lógica del botón volver arriba (que también estaba desaparecida)
+    window.addEventListener('scroll', () => {
+        const btn = document.getElementById('back-to-top');
+        if (window.scrollY > 300) {
+            btn.classList.add('show');
+        } else {
+            btn.classList.remove('show');
+        }
+    });
+});

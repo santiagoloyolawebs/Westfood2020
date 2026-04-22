@@ -1,5 +1,6 @@
-const API_KEY = 'MkAzNTMzMzQ='; 
-const API_SECRET = 'EJivF73OUGaxBIEEy0OezbBSmVNETgkt';
+// Tus claves reales de Fudo traídas desde las variables de entorno
+const API_KEY = process.env.FUDO_API_KEY; 
+const API_SECRET = process.env.FUDO_API_SECRET;
 
 async function importarTodo() {
     try {

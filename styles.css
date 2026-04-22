@@ -74,14 +74,15 @@ header {
     border-radius: 50%; 
 }
 
-/* HERO - DEGRADADO MEJORADO */
+/* HERO - DEGRADADO MEJORADO SIN 404 */
 .hero { 
     height: 50vh; 
     display: flex; 
     align-items: center; 
     justify-content: center; 
     text-align: center; 
-    background: linear-gradient(to bottom, rgba(10,10,10,0.2) 0%, rgba(10,10,10,0.8) 70%, #0a0a0a 95%), url('assets/bannerLogo') center/cover no-repeat; 
+    /* Se quita el url() para que JS lo maneje, dejando solo el degradado base */
+    background: linear-gradient(to bottom, rgba(10,10,10,0.2) 0%, rgba(10,10,10,0.8) 70%, #0a0a0a 95%); 
     padding-top: 60px; 
 }
 
@@ -102,7 +103,7 @@ header {
     gap: 15px; 
     padding: 15px 20px; 
     max-width: 1200px; 
-    margin: -2px auto 0 auto; /* Elimina la línea fantasmal */
+    margin: -2px auto 0 auto;
     scrollbar-width: none; 
     -ms-overflow-style: none; 
     position: sticky; 
@@ -453,38 +454,6 @@ main {
 
 .hidden { 
     display: none !important; 
-}
-
-/* ESTILOS DE AVISOS Y ERRORES EN EL INPUT */
-.cart-input.error { 
-    border-color: #ef4444 !important; 
-    background-color: rgba(239, 68, 68, 0.1); 
-}
-
-.error-text { 
-    color: #ef4444; 
-    font-size: 0.8rem; 
-    margin-top: -5px; 
-    margin-bottom: 10px; 
-    display: block; 
-    font-weight: 600; 
-    padding-left: 5px; 
-}
-
-.info-text { 
-    color: var(--text-muted); 
-    font-size: 0.8rem; 
-    margin-top: -5px; 
-    margin-bottom: 10px; 
-    display: block; 
-    font-weight: 500; 
-    padding-left: 5px; 
-    line-height: 1.4; 
-}
-
-.info-text i { 
-    color: var(--accent); 
-    margin-right: 3px; 
 }
 
 .cart-total { 

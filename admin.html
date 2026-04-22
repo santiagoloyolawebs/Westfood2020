@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel de Pedidos | Cocos Burger</title>
+    <style>
+        .admin-container { padding: 20px; max-width: 1200px; margin: auto; font-family: sans-serif; }
+        .order-card { background: #1e1e1e; border: 1px solid #333; border-radius: 10px; padding: 20px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
+        .order-info h3 { color: #f39c12; margin: 0 0 10px 0; }
+        .order-actions { display: flex; gap: 10px; }
+        .btn-accept { background: #27ae60; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; }
+        .btn-reject { background: #c0392b; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; }
+    </style>
+</head>
+<body style="background-color: #121212; color: white;">
+    <div class="admin-container">
+        <header style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
+            <h1>Pedidos Entrantes</h1>
+            <div id="connection-status">🟢 Conectado en Tiempo Real</div>
+        </header>
+
+        <div id="orders-list">
+            <p>Esperando pedidos nuevos...</p>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-config.js"></script>
+    <script src="admin.js"></script>
+</body>
+</html>
